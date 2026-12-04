@@ -62,3 +62,19 @@ describe('renderExport', () => {
     expect(renderExport(note, 'html')).toContain('<h1>');
   });
 });
+
+describe('history in export', () => {
+  it('renders history section in markdown and html', () => {
+    const withHistory = { ...note, history: [
+      { decision: 'pending' as const, rationale: 'waiting', owner: 'alice', decidedAt: '2026-12-04T00:30:00Z' },
+      { decision: 'go' as const, rationale: 'All green', owner: 'alice', decidedAt: '2026-12-04T01:00:00Z' },
+    ] };
+    const md = renderMarkdown(withHistory);
+    expect(md).toContain('## History');
+    expect(md).toContain('**PENDING** by alice');
+    expect(md).toContain('**GO** by alice');
+    const html = renderHtml(withHistory);
+    expect(html).toContain('<h2>History</h2>');
+    expect(html).toContain('PENDING');
+  });
+});

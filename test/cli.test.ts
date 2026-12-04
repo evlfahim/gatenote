@@ -120,3 +120,27 @@ describe('export command', () => {
     expect(readFileSync(out, 'utf8')).toContain('<h1>v1.0</h1>');
   });
 });
+
+describe('gate-note history', () => {
+  it('lists decision history for a note', async () => {
+    const created = JSON.parse((await newNote()).stdout);
+    await run(['decide', '--db', db, '--id', created.id, '--decision', 'pending'], env());
+    await run(['decide', '--db', db, '--id', created.id, '--decision', 'go', '--rationale', 'ok', '--owner', 'alice'], env());
+    const r = await run(['history', '--db', db, '--id', created.id], env());
+    expect(r.code).toBe(0);
+    const hist = JSON.parse(r.stdout);
+    expect(hist).toHaveLength(2);
+    expect(hist[0].decision).toBe('pending');
+    expect(hist[1].decision).toBe('go');
+  });
+
+  it('returns 1 for unknown note', async () => {
+    const r = await run(['history', '--db', db, '--id', 'nope'], env());
+    expect(r.code).toBe(1);
+  });
+
+  it('requires --id', async () => {
+    const r = await run(['history', '--db', db], env());
+    expect(r.code).toBe(2);
+  });
+});

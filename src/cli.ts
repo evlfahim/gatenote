@@ -148,6 +148,16 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env):
       }
     }
 
+
+    if (cmd === 'history') {
+      const id = flag(flags, 'id');
+      if (!id) { err.push('Required flags: --id'); return { code: 2, stdout: '', stderr: err.join('\n') }; }
+      const note = store.get(id);
+      if (!note) { err.push(`Note not found: ${id}`); return { code: 1, stdout: '', stderr: err.join('\n') }; }
+      out.push(JSON.stringify(store.history(id), null, 2));
+      return { code: 0, stdout: out.join('\n'), stderr: '' };
+    }
+
     if (cmd === 'serve') {
       const port = Number(flag(flags, 'port') ?? '0');
       const host = flag(flags, 'host') ?? '127.0.0.1';
@@ -179,7 +189,7 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env):
       return { code: 0, stdout: out.join('\n'), stderr: '' };
     }
 
-    err.push('Usage: gate-note <new|add-test|add-risk|add-screenshot|decide|export|serve> [flags]');
+    err.push('Usage: gate-note <new|add-test|add-risk|add-screenshot|decide|history|export|serve> [flags]');
     return { code: 2, stdout: '', stderr: err.join('\n') };
   } catch (e) {
     err.push(e instanceof Error ? e.message : String(e));

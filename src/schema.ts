@@ -45,6 +45,7 @@ export interface ReleaseNote {
   rollback: Rollback;
   owner: string;
   decision: DecisionRecord | null;
+  history?: DecisionRecord[];
   createdAt: string;
   updatedAt: string;
 }

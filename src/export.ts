@@ -55,6 +55,11 @@ export function renderMarkdown(note: ReleaseNote): string {
   lines.push('');
   note.rollback.steps.forEach((s, i) => lines.push(`${i + 1}. ${s}`));
   lines.push('');
+  lines.push('## History');
+  lines.push('');
+  if (!note.history || note.history.length === 0) lines.push('_No decisions recorded._');
+  else for (const h of note.history) lines.push(`- **${h.decision.toUpperCase()}** by ${h.owner} at ${h.decidedAt} — ${h.rationale}`);
+  lines.push('');
   lines.push('## Decision');
   lines.push('');
   if (!note.decision) {
@@ -120,6 +125,8 @@ ${risks ? `<ul>${risks}</ul>` : '<p><em>No risks recorded.</em></p>'}
 <h2>Rollback</h2>
 <p>Owner: ${esc(note.rollback.owner)}</p>
 <ol>${steps}</ol>
+<h2>History</h2>
+${note.history && note.history.length ? `<ul>${note.history.map(h => `<li><strong>${esc(h.decision.toUpperCase())}</strong> by ${esc(h.owner)} at ${esc(h.decidedAt)} — ${esc(h.rationale)}</li>`).join('')}</ul>` : '<p><em>No decisions recorded.</em></p>'}
 <h2>Decision</h2>
 ${decision}
 </body>

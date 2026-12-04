@@ -43,7 +43,9 @@ export class NoteStore {
   get(id: string): ReleaseNote | null {
     const row = this.db.prepare('SELECT data FROM notes WHERE id = ?').get(id) as { data: string } | undefined;
     if (!row) return null;
-    return JSON.parse(row.data) as ReleaseNote;
+    const note = JSON.parse(row.data) as ReleaseNote;
+    note.history = this.history(note.id);
+    return note;
   }
 
   update(id: string, patch: Partial<ReleaseNote>): ReleaseNote {
@@ -55,12 +57,17 @@ export class NoteStore {
     this.db.prepare('UPDATE notes SET title = ?, owner = ?, data = ?, updated_at = ? WHERE id = ?')
       .run(merged.title, merged.owner, JSON.stringify(merged), merged.updatedAt, id);
     if (patch.decision && JSON.stringify(patch.decision) !== JSON.stringify(existing.decision)) this.insertDecision(id, patch.decision);
+    merged.history = this.history(id);
     return merged;
   }
 
   list(): ReleaseNote[] {
     const rows = this.db.prepare('SELECT data FROM notes ORDER BY updated_at DESC').all() as { data: string }[];
-    return rows.map(r => JSON.parse(r.data) as ReleaseNote);
+    return rows.map(r => {
+      const note = JSON.parse(r.data) as ReleaseNote;
+      note.history = this.history(note.id);
+      return note;
+    });
   }
 
   history(noteId: string): DecisionRecord[] {
