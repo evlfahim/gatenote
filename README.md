@@ -1,8 +1,35 @@
 # GateNote
 
-A local-first go/no-go note for releases. GateNote captures tests, screenshots, risks, a rollback plan and an owner — and ends in an explicit decision (Go / No-Go / Pending), unlike changelogs that describe what changed but never decide whether to ship.
+A local-first go/no-go note for releases: tests, screenshots, risks, a rollback plan and an owner — ending in an explicit decision (Go / No-Go / Pending).
 
 No accounts, no network. Data lives in a local SQLite database (`gate-note.db` by default).
+
+## Why GateNote
+
+Changelogs describe what changed; checklists are static; spreadsheets drift. GateNote ties evidence to a decision.
+
+| | Changelog | Release checklist | Spreadsheet / doc | GateNote |
+|---|---|---|---|---|
+| Records what changed | ✅ | ⚠️ | ✅ | ✅ |
+| Evidence-backed (tests, screenshots, CI links) | ❌ | ❌ | ⚠️ | ✅ |
+| Risk register with severity + mitigation | ❌ | ⚠️ | ⚠️ | ✅ |
+| Explicit rollback plan + owner | ❌ | ⚠️ | ⚠️ | ✅ |
+| Ends in a recorded decision | ❌ | ❌ | ❌ | ✅ |
+| Decision history per release | ❌ | ❌ | ❌ | ✅ |
+| Local-first, no accounts | ⚠️ | ✅ | ✅ | ✅ |
+
+## Features
+
+- Release note template: summary, tests, screenshots, risks, rollback, owner, decision
+- Local-first storage (SQLite), no accounts or network required
+- Evidence capture: paste test output, attach screenshots, link CI runs
+- Risk register with severity and mitigation per release
+- Rollback plan with explicit steps and owner
+- One-click decision: Go / No-Go / Pending — rationale and owner required for Go/No-Go
+- History of past decisions per release
+- Export to Markdown/HTML (screenshots embedded as data URIs)
+- VS Code extension wrapping the same core
+- Local web UI for browsing and editing notes
 
 ## Install
 
@@ -87,7 +114,7 @@ console.log(renderMarkdown(store.get(note.id)!));
 
 The VS Code extension and the web UI are thin adapters over this same core — the plugin can be added to any tool by importing `gate-note-core` and calling its API.
 
-## Development
+## Tests
 
 ```sh
 npm test        # vitest

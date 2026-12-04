@@ -18,3 +18,4 @@
 - 2026-12-04 22:30 Step 15 done: Step 15 done: `gate-note new` now reports only the missing flags (singular "Missing required flag" for one, plural for many). Added 2 CLI tests; 61/61 tests pass, build clean, CLI smoke-tested.
 - 2026-12-04 22:30 Reviewer: 7/10. A well-scoped, fully-checked-off plan with a coherent core/adapter architecture and strong README, but no evidence of real verification beyond file presence and no visible handling of concurrency, migration, or error-path robustness.
 - 2026-12-04 22:31 Demo: the app didn't start for screenshots.
+- 2026-12-04 22:31 Writer: Rewrote README.md (one-line pitch, comparison table vs changelog/checklist/spreadsheet, features, install/run, tests, plugin-wrapping section) and added CHANGELOG.md (0.1.0). No docs/screenshots/ directory exists, so no screenshot images were embedded. No code changed.
