@@ -1,0 +1,1 @@
+- 2026-12-04 22:04 Step 1 done: Scaffolded TypeScript project: package.json (gate-note-core, ESM, bin gate-note, scripts build/test/typecheck), tsconfig.json (NodeNext, strict, dist output), src/index.ts placeholder, vitest smoke test. npm test passes (2 tests), npm run build succeeds.
