@@ -40,6 +40,6 @@ Core logic lives in a framework-agnostic TypeScript package (gate-note-core) wit
 - [x] 10. Write VS Code extension manifest and activate command calling gate-note-core; verify with `code --extensionDevelopmentPath`
 - [x] 11. Write README with install, run, and plugin-wrapping instructions
 - [x] 12. Add a documented `gate-note list` command (and README mention) listing all notes
-- [ ] 13. Default `gate-note serve` to a fixed port (e.g. 8080) instead of a random port
+- [x] 13. Default `gate-note serve` to a fixed port (e.g. 8080) instead of a random port
 - [ ] 14. Make screenshot paths in Markdown/HTML export resolve robustly (absolute path or embedded data URI) so exports work outside the db directory
 - [ ] 15. Improve `gate-note new` error message to list only the missing flags

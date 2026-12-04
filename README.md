@@ -41,7 +41,7 @@ gate-note list
 gate-note history --id <id>
 gate-note export --id <id> --format markdown
 gate-note export --id <id> --format html --out note.html
-gate-note serve --port 8080
+gate-note serve
 ```
 
 The database path defaults to `gate-note.db` in the current directory; override with `--db <path>` or the `GATE_NOTE_DB` environment variable.
@@ -49,10 +49,10 @@ The database path defaults to `gate-note.db` in the current directory; override 
 ### Web UI
 
 ```sh
-gate-note serve --port 8080
+gate-note serve
 ```
 
-Then open http://127.0.0.1:8080 — browse, edit notes, record decisions, view history and screenshots.
+Then open http://127.0.0.1:8080 (default port; override with `--port <n>`) — browse, edit notes, record decisions, view history and screenshots.
 
 ### VS Code extension
 

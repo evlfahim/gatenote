@@ -168,7 +168,7 @@ export function createApp(opts: ServerOptions) {
   return {
     server,
     store,
-    listen(port = opts.port ?? 0, host = opts.host ?? '127.0.0.1'): Promise<number> {
+    listen(port = opts.port ?? 8080, host = opts.host ?? '127.0.0.1'): Promise<number> {
       return new Promise((resolve) => {
         server.listen(port, host, () => {
           const addr = server.address();
@@ -184,7 +184,7 @@ export function createApp(opts: ServerOptions) {
 
 export function serve(opts: ServerOptions): Promise<number> {
   const app = createApp(opts);
-  return app.listen(opts.port ?? 0, opts.host ?? '127.0.0.1').then(port => {
+  return app.listen(opts.port ?? 8080, opts.host ?? '127.0.0.1').then(port => {
     console.log(`GateNote UI: http://127.0.0.1:${port}`);
     return port;
   });

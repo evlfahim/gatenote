@@ -165,7 +165,7 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env):
     }
 
     if (cmd === 'serve') {
-      const port = Number(flag(flags, 'port') ?? '0');
+      const port = Number(flag(flags, 'port') ?? '8080');
       const host = flag(flags, 'host') ?? '127.0.0.1';
       const app = createApp({ dbPath: dbPath(flags, env), port, host });
       const actualPort = await app.listen(port, host);
