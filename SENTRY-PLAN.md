@@ -37,5 +37,5 @@ Core logic lives in a framework-agnostic TypeScript package (gate-note-core) wit
 - [x] 7. Build local web UI (static + tiny server) to list and edit notes; verify with curl
 - [x] 8. Add decision gate: require rationale and owner before Go/No-Go is recorded; test rejection of empty rationale
 - [x] 9. Add history view: list past decisions per release
-- [ ] 10. Write VS Code extension manifest and activate command calling gate-note-core; verify with `code --extensionDevelopmentPath`
+- [x] 10. Write VS Code extension manifest and activate command calling gate-note-core; verify with `code --extensionDevelopmentPath`
 - [ ] 11. Write README with install, run, and plugin-wrapping instructions

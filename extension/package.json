@@ -1,0 +1,35 @@
+{
+  "name": "gate-note",
+  "displayName": "GateNote",
+  "description": "Local-first go/no-go note for releases",
+  "version": "0.1.0",
+  "publisher": "gate-note",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:gate-note.createNote",
+    "onCommand:gate-note.showHistory"
+  ],
+  "main": "./src/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "gate-note.createNote",
+        "title": "GateNote: New Release Note"
+      },
+      {
+        "command": "gate-note.showHistory",
+        "title": "GateNote: Show Decision History"
+      }
+    ]
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types test/extension.test.ts"
+  },
+  "type": "module"
+}
