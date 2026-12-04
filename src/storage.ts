@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3';
 import { assertValidReleaseNote, type DecisionRecord, type ReleaseNote } from './schema.js';
+import { assertDecisionGate } from './decision.js';
 
 export class NoteStore {
   private db: Database.Database;
@@ -48,6 +49,7 @@ export class NoteStore {
   update(id: string, patch: Partial<ReleaseNote>): ReleaseNote {
     const existing = this.get(id);
     if (!existing) throw new Error(`Note not found: ${id}`);
+    if (patch.decision) assertDecisionGate(patch.decision.decision, patch.decision.rationale, patch.decision.owner);
     const merged: ReleaseNote = { ...existing, ...patch, id: existing.id, createdAt: existing.createdAt, updatedAt: new Date().toISOString() };
     assertValidReleaseNote(merged);
     this.db.prepare('UPDATE notes SET title = ?, owner = ?, data = ?, updated_at = ? WHERE id = ?')

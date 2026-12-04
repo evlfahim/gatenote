@@ -4,6 +4,7 @@ import { join, dirname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { NoteStore } from './storage.js';
+import { buildDecisionRecord } from './decision.js';
 import { type ReleaseNote, type Decision } from './schema.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -116,10 +117,13 @@ export function createApp(opts: ServerOptions) {
         const rationale = String(body.rationale ?? '');
         const owner = String(body.owner ?? '');
         if (!['go', 'no-go', 'pending'].includes(decision)) return sendJson(res, 400, { error: 'Invalid decision' });
-        if ((decision === 'go' || decision === 'no-go') && (!rationale.trim() || !owner.trim())) {
-          return sendJson(res, 400, { error: 'Rationale and owner are required for go/no-go decisions' });
+        let record;
+        try {
+          record = buildDecisionRecord(decision, rationale, owner, new Date().toISOString());
+        } catch (e) {
+          return sendJson(res, 400, { error: e instanceof Error ? e.message : String(e) });
         }
-        const updated = store.update(id, { decision: { decision, rationale, owner, decidedAt: new Date().toISOString() } });
+        const updated = store.update(id, { decision: record });
         return sendJson(res, 200, updated);
       }
       const historyMatch = path.match(/^\/api\/notes\/([^/]+)\/history$/);

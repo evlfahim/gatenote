@@ -128,8 +128,14 @@ export function validateReleaseNote(input: unknown): ValidationResult {
     } else {
       const d = n.decision as Record<string, unknown>;
       if (!DECISIONS.includes(d.decision as Decision)) errors.push(`decision.decision must be one of ${DECISIONS.join(', ')}`);
-      if (!isNonEmptyString(d.rationale)) errors.push('decision.rationale is required');
-      if (!isNonEmptyString(d.owner)) errors.push('decision.owner is required');
+      const isGoNoGo = d.decision === 'go' || d.decision === 'no-go';
+      if (isGoNoGo) {
+        if (!isNonEmptyString(d.rationale)) errors.push('decision.rationale is required for go/no-go decisions');
+        if (!isNonEmptyString(d.owner)) errors.push('decision.owner is required for go/no-go decisions');
+      } else {
+        if (d.rationale !== undefined && d.rationale !== null && typeof d.rationale !== 'string') errors.push('decision.rationale must be a string');
+        if (d.owner !== undefined && d.owner !== null && typeof d.owner !== 'string') errors.push('decision.owner must be a string');
+      }
     }
   }
 

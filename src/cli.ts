@@ -4,6 +4,7 @@ import { NoteStore } from './storage.js';
 import { addScreenshot } from './evidence.js';
 import { renderExport } from './export.js';
 import { createApp } from './server.js';
+import { buildDecisionRecord } from './decision.js';
 import type { ReleaseNote, Severity, Decision } from './schema.js';
 
 export interface CliResult { code: number; stdout: string; stderr: string; }
@@ -133,17 +134,18 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env):
       const decision = flag(flags, 'decision') as Decision | undefined;
       const rationale = flag(flags, 'rationale');
       const owner = flag(flags, 'owner');
-      if (!id || !decision || !rationale || !owner) { err.push('Required flags: --id, --decision, --rationale, --owner'); return { code: 2, stdout: '', stderr: err.join('\n') }; }
+      if (!id || !decision) { err.push('Required flags: --id, --decision'); return { code: 2, stdout: '', stderr: err.join('\n') }; }
       if (!['go', 'no-go', 'pending'].includes(decision)) { err.push(`Invalid decision: ${decision}`); return { code: 2, stdout: '', stderr: err.join('\n') }; }
       const note = store.get(id);
       if (!note) { err.push(`Note not found: ${id}`); return { code: 1, stdout: '', stderr: err.join('\n') }; }
-      if ((decision === 'go' || decision === 'no-go') && (!rationale.trim() || !owner.trim())) {
-        err.push('Rationale and owner are required for go/no-go decisions');
+      try {
+        const updated = store.update(id, { decision: buildDecisionRecord(decision, rationale ?? '', owner ?? '', now()) });
+        out.push(JSON.stringify(updated, null, 2));
+        return { code: 0, stdout: out.join('\n'), stderr: '' };
+      } catch (e) {
+        err.push(e instanceof Error ? e.message : String(e));
         return { code: 2, stdout: '', stderr: err.join('\n') };
       }
-      const updated = store.update(id, { decision: { decision, rationale, owner, decidedAt: now() } });
-      out.push(JSON.stringify(updated, null, 2));
-      return { code: 0, stdout: out.join('\n'), stderr: '' };
     }
 
     if (cmd === 'serve') {
