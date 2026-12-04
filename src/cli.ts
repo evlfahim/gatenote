@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { NoteStore } from './storage.js';
 import { addScreenshot } from './evidence.js';
 import { renderExport } from './export.js';
+import { createApp } from './server.js';
 import type { ReleaseNote, Severity, Decision } from './schema.js';
 
 export interface CliResult { code: number; stdout: string; stderr: string; }
@@ -48,6 +49,7 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env):
   const { positional, flags } = parseArgs(argv);
   const cmd = positional[0];
   const store = new NoteStore(dbPath(flags, env));
+  let keepOpen = false;
   try {
     if (cmd === 'new') {
       const title = flag(flags, 'title');
@@ -144,6 +146,18 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env):
       return { code: 0, stdout: out.join('\n'), stderr: '' };
     }
 
+    if (cmd === 'serve') {
+      const port = Number(flag(flags, 'port') ?? '0');
+      const host = flag(flags, 'host') ?? '127.0.0.1';
+      const app = createApp({ dbPath: dbPath(flags, env), port, host });
+      const actualPort = await app.listen(port, host);
+      keepOpen = true;
+      store.close();
+      out.push(`GateNote UI: http://${host}:${actualPort}`);
+      // server keeps the event loop alive; do not close store here
+      return { code: 0, stdout: out.join('\n'), stderr: '' };
+    }
+
     if (cmd === 'export') {
       const id = flag(flags, 'id');
       const format = (flag(flags, 'format') ?? 'markdown') as 'markdown' | 'html';
@@ -163,21 +177,23 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env):
       return { code: 0, stdout: out.join('\n'), stderr: '' };
     }
 
-    err.push('Usage: gate-note <new|add-test|add-risk|add-screenshot|decide|export> [flags]');
+    err.push('Usage: gate-note <new|add-test|add-risk|add-screenshot|decide|export|serve> [flags]');
     return { code: 2, stdout: '', stderr: err.join('\n') };
   } catch (e) {
     err.push(e instanceof Error ? e.message : String(e));
     return { code: 1, stdout: '', stderr: err.join('\n') };
   } finally {
-    store.close();
+    if (!keepOpen) store.close();
   }
 }
 
 const isMain = process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;
 if (isMain) {
-  run(process.argv.slice(2)).then(r => {
+  const argv = process.argv.slice(2);
+  const isServe = argv[0] === 'serve';
+  run(argv).then(r => {
     if (r.stdout) process.stdout.write(r.stdout + '\n');
     if (r.stderr) process.stderr.write(r.stderr + '\n');
-    process.exit(r.code);
+    if (!isServe) process.exit(r.code);
   });
 }

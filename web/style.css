@@ -1,0 +1,36 @@
+* { box-sizing: border-box; }
+body { font-family: system-ui, sans-serif; margin: 0; background: #f7f7f8; color: #1a1a1a; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: #111; color: #fff; }
+header h1 { margin: 0; font-size: 1.4rem; }
+button { cursor: pointer; border: 0; border-radius: 6px; padding: .5rem 1rem; background: #2563eb; color: #fff; font-size: .95rem; }
+button.secondary { background: #555; }
+main { max-width: 1000px; margin: 1.5rem auto; padding: 0 1rem; }
+.hidden { display: none !important; }
+.note-card { background: #fff; border: 1px solid #e2e2e6; border-radius: 8px; padding: 1rem; margin-bottom: .75rem; cursor: pointer; }
+.note-card:hover { border-color: #2563eb; }
+.note-card h2 { margin: 0 0 .25rem; font-size: 1.1rem; }
+.badge { display: inline-block; padding: .15rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 700; }
+.badge-go { background: #dcfce7; color: #166534; }
+.badge-no-go { background: #fee2e2; color: #991b1b; }
+.badge-pending, .badge-none { background: #fef9c3; color: #854d0e; }
+.meta { color: #666; font-size: .8rem; }
+#detail h2 { border-bottom: 2px solid #333; padding-bottom: .5rem; }
+.section { background: #fff; border: 1px solid #e2e2e6; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+.section h3 { margin-top: 0; }
+.risk { border-left: 4px solid #999; padding-left: .5rem; margin: .5rem 0; }
+.severity-critical { border-color: #c0392b; } .severity-high { border-color: #e67e22; }
+.severity-medium { border-color: #f1c40f; } .severity-low { border-color: #27ae60; }
+pre { background: #f4f4f4; padding: .5rem; border-radius: 6px; overflow-x: auto; }
+img.shot { max-width: 100%; border: 1px solid #ddd; border-radius: 6px; }
+.decision-box { background: #fff; border: 1px solid #e2e2e6; border-radius: 8px; padding: 1rem; }
+.decision-go { color: #1e7e34; } .decision-no-go { color: #c0392b; } .decision-pending { color: #b58900; }
+#modal { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
+.modal-box { background: #fff; border-radius: 10px; padding: 1.5rem; width: 90%; max-width: 500px; }
+.modal-box label { display: block; margin-bottom: .75rem; font-size: .85rem; }
+.modal-box input, .modal-box textarea { display: block; width: 100%; margin-top: .25rem; padding: .5rem; border: 1px solid #ccc; border-radius: 6px; font: inherit; }
+.modal-box textarea { min-height: 80px; }
+.row { display: flex; gap: .5rem; justify-content: flex-end; }
+.edit-form input, .edit-form textarea { width: 100%; padding: .4rem; margin-top: .25rem; border: 1px solid #ccc; border-radius: 6px; font: inherit; }
+.decision-form { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .5rem; }
+.decision-form input, .decision-form select { padding: .4rem; border: 1px solid #ccc; border-radius: 6px; font: inherit; }
+.error { color: #c0392b; font-size: .85rem; }

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GateNote</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<header>
+  <h1>GateNote</h1>
+  <button id="newBtn">+ New note</button>
+</header>
+<main>
+  <section id="list"></section>
+  <section id="detail" class="hidden"></section>
+</main>
+<div id="modal" class="hidden">
+  <div class="modal-box">
+    <h2 id="modalTitle">New note</h2>
+    <form id="noteForm">
+      <label>Title <input name="title" required /></label>
+      <label>Summary <textarea name="summary" required></textarea></label>
+      <label>Owner <input name="owner" required /></label>
+      <label>Rollback owner <input name="rollbackOwner" required /></label>
+      <label>Rollback steps (one per line) <textarea name="rollbackSteps" required></textarea></label>
+      <div class="row">
+        <button type="submit">Save</button>
+        <button type="button" id="cancelBtn">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
