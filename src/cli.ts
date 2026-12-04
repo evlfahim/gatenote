@@ -64,7 +64,11 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env):
       if (!owner) missing.push('--owner');
       if (!rollbackOwner) missing.push('--rollback-owner');
       if (steps.length === 0) missing.push('--rollback-step');
-      if (missing.length) { err.push(`Missing required flags: ${missing.join(', ')}`); return { code: 2, stdout: '', stderr: err.join('\n') }; }
+      if (missing.length) {
+        const label = missing.length === 1 ? 'Missing required flag' : 'Missing required flags';
+        err.push(`${label}: ${missing.join(', ')}`);
+        return { code: 2, stdout: '', stderr: err.join('\n') };
+      }
       const t = now();
       const note: ReleaseNote = {
         id: randomUUID(),

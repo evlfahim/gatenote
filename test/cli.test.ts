@@ -30,6 +30,28 @@ describe('gate-note CLI', () => {
     expect(r.stderr).toContain('--summary');
   });
 
+  it('new lists only the missing flags', async () => {
+    const r = await run(['new', '--db', db, '--title', 'x', '--summary', 'y', '--owner', 'a', '--rollback-owner', 'b'], env());
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('--rollback-step');
+    expect(r.stderr).not.toContain('--title');
+    expect(r.stderr).not.toContain('--summary');
+    expect(r.stderr).not.toContain('--owner');
+    expect(r.stderr).not.toContain('--rollback-owner');
+    expect(r.stderr).toContain('Missing required flag:');
+  });
+
+  it('new lists multiple missing flags', async () => {
+    const r = await run(['new', '--db', db, '--title', 'x'], env());
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('Missing required flags:');
+    expect(r.stderr).toContain('--summary');
+    expect(r.stderr).toContain('--owner');
+    expect(r.stderr).toContain('--rollback-owner');
+    expect(r.stderr).toContain('--rollback-step');
+    expect(r.stderr).not.toContain('--title');
+  });
+
   it('add-test appends evidence', async () => {
     const created = JSON.parse((await newNote()).stdout);
     const r = await run(['add-test', '--db', db, '--id', created.id, '--label', 'unit', '--output', 'ok', '--ci-url', 'https://ci'], env());
