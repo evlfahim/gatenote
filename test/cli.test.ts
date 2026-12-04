@@ -80,3 +80,24 @@ describe('gate-note CLI', () => {
     expect(r.code).toBe(2);
   });
 });
+
+describe('gate-note add-screenshot', () => {
+  it('copies screenshot and records path', async () => {
+    const { writeFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const created = JSON.parse((await newNote()).stdout);
+    const src = join(dir, 'shot.png');
+    writeFileSync(src, 'png');
+    const r = await run(['add-screenshot', '--db', db, '--id', created.id, '--file', src, '--caption', 'cap'], env());
+    expect(r.code).toBe(0);
+    const note = JSON.parse(r.stdout);
+    expect(note.screenshots).toHaveLength(1);
+    expect(note.screenshots[0].caption).toBe('cap');
+  });
+
+  it('errors on missing file', async () => {
+    const created = JSON.parse((await newNote()).stdout);
+    const r = await run(['add-screenshot', '--db', db, '--id', created.id, '--file', '/nonexistent/x.png'], env());
+    expect(r.code).toBe(1);
+  });
+});

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { randomUUID } from 'node:crypto';
 import { NoteStore } from './storage.js';
+import { addScreenshot } from './evidence.js';
 import type { ReleaseNote, Severity, Decision } from './schema.js';
 
 export interface CliResult { code: number; stdout: string; stderr: string; }
@@ -107,6 +108,23 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env):
       return { code: 0, stdout: out.join('\n'), stderr: '' };
     }
 
+
+    if (cmd === 'add-screenshot') {
+      const id = flag(flags, 'id');
+      const file = flag(flags, 'file');
+      const caption = flag(flags, 'caption');
+      if (!id || !file) { err.push('Required flags: --id, --file'); return { code: 2, stdout: '', stderr: err.join('\n') }; }
+      try {
+        const updated = addScreenshot(store, dbPath(flags, env), id, file, caption);
+        out.push(JSON.stringify(updated, null, 2));
+        return { code: 0, stdout: out.join('\n'), stderr: '' };
+      } catch (e) {
+        err.push(e instanceof Error ? e.message : String(e));
+        const msg = err[0];
+        return { code: msg.startsWith('Note not found') ? 1 : 1, stdout: '', stderr: err.join('\n') };
+      }
+    }
+
     if (cmd === 'decide') {
       const id = flag(flags, 'id');
       const decision = flag(flags, 'decision') as Decision | undefined;
@@ -125,7 +143,7 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env):
       return { code: 0, stdout: out.join('\n'), stderr: '' };
     }
 
-    err.push('Usage: gate-note <new|add-test|add-risk|decide> [flags]');
+    err.push('Usage: gate-note <new|add-test|add-risk|add-screenshot|decide> [flags]');
     return { code: 2, stdout: '', stderr: err.join('\n') };
   } catch (e) {
     err.push(e instanceof Error ? e.message : String(e));
