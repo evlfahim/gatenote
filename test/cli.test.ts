@@ -1,0 +1,82 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { run } from '../src/cli.js';
+
+let dir: string;
+let db: string;
+beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'gate-note-cli-')); db = join(dir, 'test.db'); });
+afterEach(() => { rmSync(dir, { recursive: true, force: true }); });
+
+const env = () => ({ GATE_NOTE_DB: db } as NodeJS.ProcessEnv);
+
+function newNote(extra: string[] = []) {
+  return run(['new', '--db', db, '--title', 'v1.0', '--summary', 'Release', '--owner', 'alice', '--rollback-owner', 'bob', '--rollback-step', 'revert', ...extra], env());
+}
+
+describe('gate-note CLI', () => {
+  it('new creates a note', async () => {
+    const r = await newNote();
+    expect(r.code).toBe(0);
+    const note = JSON.parse(r.stdout);
+    expect(note.title).toBe('v1.0');
+    expect(note.decision).toBeNull();
+  });
+
+  it('new requires flags', async () => {
+    const r = await run(['new', '--db', db, '--title', 'x'], env());
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('--summary');
+  });
+
+  it('add-test appends evidence', async () => {
+    const created = JSON.parse((await newNote()).stdout);
+    const r = await run(['add-test', '--db', db, '--id', created.id, '--label', 'unit', '--output', 'ok', '--ci-url', 'https://ci'], env());
+    expect(r.code).toBe(0);
+    const note = JSON.parse(r.stdout);
+    expect(note.tests).toHaveLength(1);
+    expect(note.tests[0].label).toBe('unit');
+    expect(note.tests[0].ciUrl).toBe('https://ci');
+  });
+
+  it('add-test errors on missing note', async () => {
+    const r = await run(['add-test', '--db', db, '--id', 'nope', '--label', 'x', '--output', 'y'], env());
+    expect(r.code).toBe(1);
+  });
+
+  it('add-risk appends risk', async () => {
+    const created = JSON.parse((await newNote()).stdout);
+    const r = await run(['add-risk', '--db', db, '--id', created.id, '--title', 'flaky', '--severity', 'high', '--mitigation', 'retry'], env());
+    expect(r.code).toBe(0);
+    const note = JSON.parse(r.stdout);
+    expect(note.risks).toHaveLength(1);
+    expect(note.risks[0].severity).toBe('high');
+  });
+
+  it('add-risk rejects invalid severity', async () => {
+    const created = JSON.parse((await newNote()).stdout);
+    const r = await run(['add-risk', '--db', db, '--id', created.id, '--title', 'x', '--severity', 'bogus', '--mitigation', 'y'], env());
+    expect(r.code).toBe(1);
+  });
+
+  it('decide records go decision', async () => {
+    const created = JSON.parse((await newNote()).stdout);
+    const r = await run(['decide', '--db', db, '--id', created.id, '--decision', 'go', '--rationale', 'all green', '--owner', 'alice'], env());
+    expect(r.code).toBe(0);
+    const note = JSON.parse(r.stdout);
+    expect(note.decision.decision).toBe('go');
+  });
+
+  it('decide rejects empty rationale for go', async () => {
+    const created = JSON.parse((await newNote()).stdout);
+    const r = await run(['decide', '--db', db, '--id', created.id, '--decision', 'go', '--rationale', '  ', '--owner', 'alice'], env());
+    expect(r.code).toBe(2);
+  });
+
+  it('decide rejects invalid decision', async () => {
+    const created = JSON.parse((await newNote()).stdout);
+    const r = await run(['decide', '--db', db, '--id', created.id, '--decision', 'maybe', '--rationale', 'x', '--owner', 'alice'], env());
+    expect(r.code).toBe(2);
+  });
+});

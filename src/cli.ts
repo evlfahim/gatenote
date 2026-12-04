@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+import { randomUUID } from 'node:crypto';
+import { NoteStore } from './storage.js';
+import type { ReleaseNote, Severity, Decision } from './schema.js';
+
+export interface CliResult { code: number; stdout: string; stderr: string; }
+
+function parseArgs(argv: string[]): { positional: string[]; flags: Map<string, string[]> } {
+  const positional: string[] = [];
+  const flags = new Map<string, string[]>();
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const key = a.slice(2);
+      const next = argv[i + 1];
+      if (next !== undefined && !next.startsWith('--')) {
+        if (!flags.has(key)) flags.set(key, []);
+        flags.get(key)!.push(next);
+        i++;
+      } else {
+        if (!flags.has(key)) flags.set(key, []);
+      }
+    } else positional.push(a);
+  }
+  return { positional, flags };
+}
+
+function flag(flags: Map<string, string[]>, key: string): string | undefined {
+  const v = flags.get(key);
+  return v && v.length > 0 ? v[v.length - 1] : undefined;
+}
+
+function flagAll(flags: Map<string, string[]>, key: string): string[] {
+  return flags.get(key) ?? [];
+}
+
+function dbPath(flags: Map<string, string[]>, env: NodeJS.ProcessEnv): string {
+  return flag(flags, 'db') ?? env.GATE_NOTE_DB ?? 'gate-note.db';
+}
+
+function now(): string { return new Date().toISOString(); }
+
+export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env): Promise<CliResult> {
+  const out: string[] = [];
+  const err: string[] = [];
+  const { positional, flags } = parseArgs(argv);
+  const cmd = positional[0];
+  const store = new NoteStore(dbPath(flags, env));
+  try {
+    if (cmd === 'new') {
+      const title = flag(flags, 'title');
+      const summary = flag(flags, 'summary');
+      const owner = flag(flags, 'owner');
+      const rollbackOwner = flag(flags, 'rollback-owner');
+      const steps = flagAll(flags, 'rollback-step');
+      const missing: string[] = [];
+      if (!title) missing.push('--title');
+      if (!summary) missing.push('--summary');
+      if (!owner) missing.push('--owner');
+      if (!rollbackOwner) missing.push('--rollback-owner');
+      if (steps.length === 0) missing.push('--rollback-step');
+      if (missing.length) { err.push(`Missing required flags: ${missing.join(', ')}`); return { code: 2, stdout: '', stderr: err.join('\n') }; }
+      const t = now();
+      const note: ReleaseNote = {
+        id: randomUUID(),
+        title: title!,
+        summary: summary!,
+        tests: [],
+        screenshots: [],
+        risks: [],
+        rollback: { steps, owner: rollbackOwner! },
+        owner: owner!,
+        decision: null,
+        createdAt: t,
+        updatedAt: t,
+      };
+      store.create(note);
+      out.push(JSON.stringify(note, null, 2));
+      return { code: 0, stdout: out.join('\n'), stderr: '' };
+    }
+
+    if (cmd === 'add-test') {
+      const id = flag(flags, 'id');
+      const label = flag(flags, 'label');
+      const output = flag(flags, 'output');
+      if (!id || !label || output === undefined) { err.push('Required flags: --id, --label, --output'); return { code: 2, stdout: '', stderr: err.join('\n') }; }
+      const note = store.get(id);
+      if (!note) { err.push(`Note not found: ${id}`); return { code: 1, stdout: '', stderr: err.join('\n') }; }
+      const ciUrl = flag(flags, 'ci-url');
+      const test = { id: randomUUID(), label, output, ...(ciUrl ? { ciUrl } : {}), addedAt: now() };
+      const updated = store.update(id, { tests: [...note.tests, test] });
+      out.push(JSON.stringify(updated, null, 2));
+      return { code: 0, stdout: out.join('\n'), stderr: '' };
+    }
+
+    if (cmd === 'add-risk') {
+      const id = flag(flags, 'id');
+      const title = flag(flags, 'title');
+      const severity = flag(flags, 'severity') as Severity | undefined;
+      const mitigation = flag(flags, 'mitigation');
+      if (!id || !title || !severity || !mitigation) { err.push('Required flags: --id, --title, --severity, --mitigation'); return { code: 2, stdout: '', stderr: err.join('\n') }; }
+      const note = store.get(id);
+      if (!note) { err.push(`Note not found: ${id}`); return { code: 1, stdout: '', stderr: err.join('\n') }; }
+      const risk = { id: randomUUID(), title, severity, mitigation };
+      const updated = store.update(id, { risks: [...note.risks, risk] });
+      out.push(JSON.stringify(updated, null, 2));
+      return { code: 0, stdout: out.join('\n'), stderr: '' };
+    }
+
+    if (cmd === 'decide') {
+      const id = flag(flags, 'id');
+      const decision = flag(flags, 'decision') as Decision | undefined;
+      const rationale = flag(flags, 'rationale');
+      const owner = flag(flags, 'owner');
+      if (!id || !decision || !rationale || !owner) { err.push('Required flags: --id, --decision, --rationale, --owner'); return { code: 2, stdout: '', stderr: err.join('\n') }; }
+      if (!['go', 'no-go', 'pending'].includes(decision)) { err.push(`Invalid decision: ${decision}`); return { code: 2, stdout: '', stderr: err.join('\n') }; }
+      const note = store.get(id);
+      if (!note) { err.push(`Note not found: ${id}`); return { code: 1, stdout: '', stderr: err.join('\n') }; }
+      if ((decision === 'go' || decision === 'no-go') && (!rationale.trim() || !owner.trim())) {
+        err.push('Rationale and owner are required for go/no-go decisions');
+        return { code: 2, stdout: '', stderr: err.join('\n') };
+      }
+      const updated = store.update(id, { decision: { decision, rationale, owner, decidedAt: now() } });
+      out.push(JSON.stringify(updated, null, 2));
+      return { code: 0, stdout: out.join('\n'), stderr: '' };
+    }
+
+    err.push('Usage: gate-note <new|add-test|add-risk|decide> [flags]');
+    return { code: 2, stdout: '', stderr: err.join('\n') };
+  } catch (e) {
+    err.push(e instanceof Error ? e.message : String(e));
+    return { code: 1, stdout: '', stderr: err.join('\n') };
+  } finally {
+    store.close();
+  }
+}
+
+const isMain = process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;
+if (isMain) {
+  run(process.argv.slice(2)).then(r => {
+    if (r.stdout) process.stdout.write(r.stdout + '\n');
+    if (r.stderr) process.stderr.write(r.stderr + '\n');
+    process.exit(r.code);
+  });
+}
