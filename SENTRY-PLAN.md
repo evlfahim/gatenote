@@ -28,7 +28,7 @@ TypeScript/Node core (CLI + library), SQLite for local storage, plain web UI (no
 Core logic lives in a framework-agnostic TypeScript package (gate-note-core) with a CLI and a JSON schema; the VS Code extension and web UI are thin adapters over it, so the plugin can be added by importing the core and calling its API.
 
 ## Steps
-- [ ] 1. Scaffold TypeScript project with package.json, tsconfig, vitest; run `npm test` to verify harness
+- [x] 1. Scaffold TypeScript project with package.json, tsconfig, vitest; run `npm test` to verify harness
 - [ ] 2. Define release note schema (summary, tests, screenshots, risks, rollback, owner, decision) and validate with a test
 - [ ] 3. Implement local storage layer (SQLite via better-sqlite3 or JSON files) with create/read/update/list tests
 - [ ] 4. Implement CLI: `gate-note new`, `gate-note add-test`, `gate-note add-risk`, `gate-note decide` with tests
