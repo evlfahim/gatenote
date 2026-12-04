@@ -78,3 +78,36 @@ describe('history in export', () => {
     expect(html).toContain('PENDING');
   });
 });
+
+describe('screenshot embedding', () => {
+  it('embeds screenshots as data URIs when dbPath is provided', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const dir = mkdtempSync(join(tmpdir(), 'gn-export-'));
+    const dbPath = join(dir, 'gate-note.db');
+    const shotDir = join(dir, 'notes', 'n1', 'screenshots');
+    mkdirSync(shotDir, { recursive: true });
+    // 1x1 transparent PNG
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+    writeFileSync(join(shotDir, 'a.png'), png);
+    const md = renderMarkdown(note, { dbPath });
+    expect(md).toContain('data:image/png;base64,');
+    const html = renderHtml(note, { dbPath });
+    expect(html).toContain('src="data:image/png;base64,');
+  });
+
+  it('falls back to absolute path when embed=false', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const dir = mkdtempSync(join(tmpdir(), 'gn-export-'));
+    const dbPath = join(dir, 'gate-note.db');
+    const shotDir = join(dir, 'notes', 'n1', 'screenshots');
+    mkdirSync(shotDir, { recursive: true });
+    writeFileSync(join(shotDir, 'a.png'), Buffer.from('x'));
+    const md = renderMarkdown(note, { dbPath, embed: false });
+    expect(md).toContain(join(dir, 'notes', 'n1', 'screenshots', 'a.png'));
+    expect(md).not.toContain('data:image');
+  });
+});

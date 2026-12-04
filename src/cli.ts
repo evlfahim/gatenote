@@ -184,7 +184,7 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env):
       if (format !== 'markdown' && format !== 'html') { err.push(`Invalid format: ${format}`); return { code: 2, stdout: '', stderr: err.join('\n') }; }
       const note = store.get(id);
       if (!note) { err.push(`Note not found: ${id}`); return { code: 1, stdout: '', stderr: err.join('\n') }; }
-      const rendered = renderExport(note, format);
+      const rendered = renderExport(note, format, { dbPath: dbPath(flags, env) });
       if (outFile) {
         const { writeFileSync } = await import('node:fs');
         writeFileSync(outFile, rendered);

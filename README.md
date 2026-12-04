@@ -44,6 +44,8 @@ gate-note export --id <id> --format html --out note.html
 gate-note serve
 ```
 
+Exports embed screenshots as data URIs (resolved from the db directory), so the exported file is self-contained and works outside the db directory.
+
 The database path defaults to `gate-note.db` in the current directory; override with `--db <path>` or the `GATE_NOTE_DB` environment variable.
 
 ### Web UI
