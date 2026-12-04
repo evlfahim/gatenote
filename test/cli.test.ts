@@ -144,3 +144,23 @@ describe('gate-note history', () => {
     expect(r.code).toBe(2);
   });
 });
+
+describe('gate-note list', () => {
+  it('lists all notes', async () => {
+    await newNote();
+    await newNote(['--title', 'v2.0']);
+    const r = await run(['list', '--db', db], env());
+    expect(r.code).toBe(0);
+    const notes = JSON.parse(r.stdout);
+    expect(notes).toHaveLength(2);
+    expect(notes[0]).toHaveProperty('id');
+    expect(notes[0]).toHaveProperty('title');
+    expect(notes[0]).toHaveProperty('decision');
+  });
+
+  it('lists empty array when no notes', async () => {
+    const r = await run(['list', '--db', db], env());
+    expect(r.code).toBe(0);
+    expect(JSON.parse(r.stdout)).toEqual([]);
+  });
+});

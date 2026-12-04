@@ -149,6 +149,12 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env):
     }
 
 
+    if (cmd === 'list') {
+      const notes = store.list();
+      out.push(JSON.stringify(notes.map(n => ({ id: n.id, title: n.title, owner: n.owner, decision: n.decision?.decision ?? null, updatedAt: n.updatedAt })), null, 2));
+      return { code: 0, stdout: out.join('\n'), stderr: '' };
+    }
+
     if (cmd === 'history') {
       const id = flag(flags, 'id');
       if (!id) { err.push('Required flags: --id'); return { code: 2, stdout: '', stderr: err.join('\n') }; }
@@ -189,7 +195,7 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env):
       return { code: 0, stdout: out.join('\n'), stderr: '' };
     }
 
-    err.push('Usage: gate-note <new|add-test|add-risk|add-screenshot|decide|history|export|serve> [flags]');
+    err.push('Usage: gate-note <list|new|add-test|add-risk|add-screenshot|decide|history|export|serve> [flags]');
     return { code: 2, stdout: '', stderr: err.join('\n') };
   } catch (e) {
     err.push(e instanceof Error ? e.message : String(e));

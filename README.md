@@ -34,6 +34,9 @@ gate-note add-screenshot --id <id> --file ./shot.png --caption "dashboard"
 # Record a decision (rationale + owner required for go/no-go)
 gate-note decide --id <id> --decision go --rationale "all green" --owner alice
 
+# List all notes
+gate-note list
+
 # History, export, web UI
 gate-note history --id <id>
 gate-note export --id <id> --format markdown
