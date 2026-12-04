@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { NoteStore } from './storage.js';
 import { addScreenshot } from './evidence.js';
+import { renderExport } from './export.js';
 import type { ReleaseNote, Severity, Decision } from './schema.js';
 
 export interface CliResult { code: number; stdout: string; stderr: string; }
@@ -143,7 +144,26 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env):
       return { code: 0, stdout: out.join('\n'), stderr: '' };
     }
 
-    err.push('Usage: gate-note <new|add-test|add-risk|add-screenshot|decide> [flags]');
+    if (cmd === 'export') {
+      const id = flag(flags, 'id');
+      const format = (flag(flags, 'format') ?? 'markdown') as 'markdown' | 'html';
+      const outFile = flag(flags, 'out');
+      if (!id) { err.push('Required flags: --id'); return { code: 2, stdout: '', stderr: err.join('\n') }; }
+      if (format !== 'markdown' && format !== 'html') { err.push(`Invalid format: ${format}`); return { code: 2, stdout: '', stderr: err.join('\n') }; }
+      const note = store.get(id);
+      if (!note) { err.push(`Note not found: ${id}`); return { code: 1, stdout: '', stderr: err.join('\n') }; }
+      const rendered = renderExport(note, format);
+      if (outFile) {
+        const { writeFileSync } = await import('node:fs');
+        writeFileSync(outFile, rendered);
+        out.push(`Exported ${format} to ${outFile}`);
+      } else {
+        out.push(rendered);
+      }
+      return { code: 0, stdout: out.join('\n'), stderr: '' };
+    }
+
+    err.push('Usage: gate-note <new|add-test|add-risk|add-screenshot|decide|export> [flags]');
     return { code: 2, stdout: '', stderr: err.join('\n') };
   } catch (e) {
     err.push(e instanceof Error ? e.message : String(e));

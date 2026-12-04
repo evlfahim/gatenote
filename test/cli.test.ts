@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { run } from '../src/cli.js';
@@ -99,5 +99,24 @@ describe('gate-note add-screenshot', () => {
     const created = JSON.parse((await newNote()).stdout);
     const r = await run(['add-screenshot', '--db', db, '--id', created.id, '--file', '/nonexistent/x.png'], env());
     expect(r.code).toBe(1);
+  });
+});
+
+describe('export command', () => {
+  it('exports markdown to stdout', async () => {
+    const { stdout } = await newNote();
+    const id = JSON.parse(stdout).id;
+    const r = await run(['export', '--db', db, '--id', id], env());
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain('# v1.0');
+  });
+
+  it('exports html to file', async () => {
+    const { stdout } = await newNote();
+    const id = JSON.parse(stdout).id;
+    const out = join(dir, 'out.html');
+    const r = await run(['export', '--db', db, '--id', id, '--format', 'html', '--out', out], env());
+    expect(r.code).toBe(0);
+    expect(readFileSync(out, 'utf8')).toContain('<h1>v1.0</h1>');
   });
 });

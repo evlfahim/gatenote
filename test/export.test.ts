@@ -1,0 +1,64 @@
+import { describe, it, expect } from 'vitest';
+import { renderMarkdown, renderHtml, renderExport } from '../src/export.js';
+import type { ReleaseNote } from '../src/schema.js';
+
+const note: ReleaseNote = {
+  id: 'n1',
+  title: 'v1.2.0 Release',
+  summary: 'Ship the new <feature> & more',
+  tests: [{ id: 't1', label: 'unit', output: '3 passed', ciUrl: 'https://ci.example/1', addedAt: '2026-12-04T00:00:00Z' }],
+  screenshots: [{ id: 's1', path: 'notes/n1/screenshots/a.png', caption: 'Home page', addedAt: '2026-12-04T00:00:00Z' }],
+  risks: [{ id: 'r1', title: 'Flaky test', severity: 'high', mitigation: 'Re-run CI' }],
+  rollback: { steps: ['Revert deploy', 'Notify team'], owner: 'ops' },
+  owner: 'alice',
+  decision: { decision: 'go', rationale: 'All green', owner: 'alice', decidedAt: '2026-12-04T01:00:00Z' },
+  createdAt: '2026-12-04T00:00:00Z',
+  updatedAt: '2026-12-04T01:00:00Z',
+};
+
+describe('renderMarkdown', () => {
+  it('renders all sections', () => {
+    const md = renderMarkdown(note);
+    expect(md).toContain('# v1.2.0 Release');
+    expect(md).toContain('**Decision:** GO');
+    expect(md).toContain('## Summary');
+    expect(md).toContain('Ship the new <feature> & more');
+    expect(md).toContain('### unit');
+    expect(md).toContain('3 passed');
+    expect(md).toContain('CI: https://ci.example/1');
+    expect(md).toContain('![Home page](notes/n1/screenshots/a.png)');
+    expect(md).toContain('**[HIGH]** Flaky test — Re-run CI');
+    expect(md).toContain('1. Revert deploy');
+    expect(md).toContain('**GO** by alice');
+  });
+
+  it('handles empty sections', () => {
+    const empty: ReleaseNote = { ...note, tests: [], screenshots: [], risks: [], decision: null };
+    const md = renderMarkdown(empty);
+    expect(md).toContain('_No tests recorded._');
+    expect(md).toContain('_No screenshots attached._');
+    expect(md).toContain('_No risks recorded._');
+    expect(md).toContain('_No decision recorded._');
+  });
+});
+
+describe('renderHtml', () => {
+  it('escapes HTML and renders sections', () => {
+    const html = renderHtml(note);
+    expect(html).toContain('<h1>v1.2.0 Release</h1>');
+    expect(html).toContain('Ship the new &lt;feature&gt; &amp; more');
+    expect(html).toContain('<pre>3 passed</pre>');
+    expect(html).toContain('<img src="notes/n1/screenshots/a.png"');
+    expect(html).toContain('severity-high');
+    expect(html).toContain('<li>Revert deploy</li>');
+    expect(html).toContain('decision-go');
+    expect(html).not.toContain('<feature>');
+  });
+});
+
+describe('renderExport', () => {
+  it('dispatches by format', () => {
+    expect(renderExport(note, 'markdown')).toContain('# v1.2.0 Release');
+    expect(renderExport(note, 'html')).toContain('<h1>');
+  });
+});

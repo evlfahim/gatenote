@@ -1,0 +1,132 @@
+import type { ReleaseNote } from './schema.js';
+
+function escHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function decisionLabel(d: ReleaseNote['decision']): string {
+  if (!d) return 'Pending';
+  return d.decision.toUpperCase();
+}
+
+export function renderMarkdown(note: ReleaseNote): string {
+  const lines: string[] = [];
+  lines.push(`# ${note.title}`);
+  lines.push('');
+  lines.push(`**Decision:** ${decisionLabel(note.decision)}`);
+  lines.push(`**Owner:** ${note.owner}`);
+  lines.push(`**Created:** ${note.createdAt}`);
+  lines.push(`**Updated:** ${note.updatedAt}`);
+  lines.push('');
+  lines.push('## Summary');
+  lines.push('');
+  lines.push(note.summary);
+  lines.push('');
+  lines.push('## Tests');
+  lines.push('');
+  if (note.tests.length === 0) lines.push('_No tests recorded._');
+  for (const t of note.tests) {
+    lines.push(`### ${t.label}`);
+    lines.push('');
+    lines.push('```');
+    lines.push(t.output);
+    lines.push('```');
+    if (t.ciUrl) lines.push(`CI: ${t.ciUrl}`);
+    lines.push('');
+  }
+  lines.push('## Screenshots');
+  lines.push('');
+  if (note.screenshots.length === 0) lines.push('_No screenshots attached._');
+  for (const s of note.screenshots) {
+    lines.push(`![${s.caption ?? s.id}](${s.path})`);
+    if (s.caption) lines.push(`_${s.caption}_`);
+    lines.push('');
+  }
+  lines.push('## Risks');
+  lines.push('');
+  if (note.risks.length === 0) lines.push('_No risks recorded._');
+  for (const r of note.risks) {
+    lines.push(`- **[${r.severity.toUpperCase()}]** ${r.title} — ${r.mitigation}`);
+  }
+  lines.push('');
+  lines.push('## Rollback');
+  lines.push('');
+  lines.push(`Owner: ${note.rollback.owner}`);
+  lines.push('');
+  note.rollback.steps.forEach((s, i) => lines.push(`${i + 1}. ${s}`));
+  lines.push('');
+  lines.push('## Decision');
+  lines.push('');
+  if (!note.decision) {
+    lines.push('_No decision recorded._');
+  } else {
+    lines.push(`**${note.decision.decision.toUpperCase()}** by ${note.decision.owner} at ${note.decision.decidedAt}`);
+    lines.push('');
+    lines.push(note.decision.rationale);
+  }
+  lines.push('');
+  return lines.join('\n');
+}
+
+export function renderHtml(note: ReleaseNote): string {
+  const esc = escHtml;
+  const tests = note.tests.map(t => `
+    <div class="test">
+      <h3>${esc(t.label)}</h3>
+      <pre>${esc(t.output)}</pre>
+      ${t.ciUrl ? `<p><a href="${esc(t.ciUrl)}">CI run</a></p>` : ''}
+    </div>`).join('');
+  const shots = note.screenshots.map(s => `
+    <figure>
+      <img src="${esc(s.path)}" alt="${esc(s.caption ?? s.id)}" />
+      ${s.caption ? `<figcaption>${esc(s.caption)}</figcaption>` : ''}
+    </figure>`).join('');
+  const risks = note.risks.map(r => `
+    <li class="risk severity-${esc(r.severity)}"><strong>[${esc(r.severity.toUpperCase())}]</strong> ${esc(r.title)} — ${esc(r.mitigation)}</li>`).join('');
+  const steps = note.rollback.steps.map(s => `<li>${esc(s)}</li>`).join('');
+  const decision = note.decision
+    ? `<p class="decision decision-${esc(note.decision.decision)}"><strong>${esc(note.decision.decision.toUpperCase())}</strong> by ${esc(note.decision.owner)} at ${esc(note.decision.decidedAt)}</p><p>${esc(note.decision.rationale)}</p>`
+    : '<p><em>No decision recorded.</em></p>';
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>${esc(note.title)}</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+  h1 { border-bottom: 2px solid #333; padding-bottom: .5rem; }
+  pre { background: #f4f4f4; padding: .75rem; overflow-x: auto; border-radius: 6px; }
+  figure { margin: 1rem 0; } img { max-width: 100%; border: 1px solid #ddd; border-radius: 6px; }
+  .risk { margin: .5rem 0; }
+  .severity-critical { border-left: 4px solid #c0392b; padding-left: .5rem; }
+  .severity-high { border-left: 4px solid #e67e22; padding-left: .5rem; }
+  .severity-medium { border-left: 4px solid #f1c40f; padding-left: .5rem; }
+  .severity-low { border-left: 4px solid #27ae60; padding-left: .5rem; }
+  .decision-go { color: #1e7e34; } .decision-no-go { color: #c0392b; } .decision-pending { color: #b58900; }
+</style>
+</head>
+<body>
+<h1>${esc(note.title)}</h1>
+<p><strong>Decision:</strong> ${esc(decisionLabel(note.decision))} &nbsp; <strong>Owner:</strong> ${esc(note.owner)}</p>
+<p><small>Created ${esc(note.createdAt)} · Updated ${esc(note.updatedAt)}</small></p>
+<h2>Summary</h2>
+<p>${esc(note.summary)}</p>
+<h2>Tests</h2>
+${tests || '<p><em>No tests recorded.</em></p>'}
+<h2>Screenshots</h2>
+${shots || '<p><em>No screenshots attached.</em></p>'}
+<h2>Risks</h2>
+${risks ? `<ul>${risks}</ul>` : '<p><em>No risks recorded.</em></p>'}
+<h2>Rollback</h2>
+<p>Owner: ${esc(note.rollback.owner)}</p>
+<ol>${steps}</ol>
+<h2>Decision</h2>
+${decision}
+</body>
+</html>
+`;
+}
+
+export function renderExport(note: ReleaseNote, format: 'markdown' | 'html'): string {
+  return format === 'html' ? renderHtml(note) : renderMarkdown(note);
+}

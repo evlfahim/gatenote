@@ -33,7 +33,7 @@ Core logic lives in a framework-agnostic TypeScript package (gate-note-core) wit
 - [x] 3. Implement local storage layer (SQLite via better-sqlite3 or JSON files) with create/read/update/list tests
 - [x] 4. Implement CLI: `gate-note new`, `gate-note add-test`, `gate-note add-risk`, `gate-note decide` with tests
 - [x] 5. Add screenshot/evidence capture: copy files into note directory, reference by path, render in export
-- [ ] 6. Add Markdown/HTML export command and test snapshot output
+- [x] 6. Add Markdown/HTML export command and test snapshot output
 - [ ] 7. Build local web UI (static + tiny server) to list and edit notes; verify with curl
 - [ ] 8. Add decision gate: require rationale and owner before Go/No-Go is recorded; test rejection of empty rationale
 - [ ] 9. Add history view: list past decisions per release
